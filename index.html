@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vestibulum Katharon</title>
+<meta name="claude:search" content="Site de fiction liminal en vue subjective : on avance pas à pas dans un long couloir blanc et stérile, à la manière de Google Street View. Des portes numérotées de façon légèrement fausse s’alignent de chaque côté, certaines mènent à des lieux vides. Esthétique Backrooms, espace liminal, horreur institutionnelle.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef3f5;--wall:#f6f9fa;--floor:#e1e9ec;--fg:#44555d;--soft:#8a9ba3;--door:#d5e0e5;--line:#c2d0d6;--bar:#f9fbfc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1a2125;--wall:#222d33;--floor:#171f23;--fg:#b4c3ca;--soft:#6f8089;--door:#2c3940;--line:#37464e;--bar:#1d262b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1a2125;--wall:#222d33;--floor:#171f23;--fg:#b4c3ca;--soft:#6f8089;--door:#2c3940;--line:#37464e;--bar:#1d262b}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:300;letter-spacing:.04em;touch-action:manipulation}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+#title{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:0;right:0;text-align:center;font-size:.7rem;letter-spacing:.5em;text-transform:uppercase;pointer-events:none}
+#hint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 40px);left:0;right:0;text-align:center;font-size:.68rem;color:var(--soft);transition:opacity 3s;pointer-events:none}
+#go{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:84px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bar);color:var(--fg);font:inherit;font-size:1rem;cursor:pointer;opacity:.85;z-index:4}
+#go:hover{opacity:1}
+#back{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:none;border:0;color:var(--soft);font:inherit;font-size:.65rem;letter-spacing:.2em;cursor:pointer;z-index:4;padding:6px 12px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bar);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:.66rem;color:var(--soft);z-index:5;flex-wrap:wrap}
+#msg{position:fixed;left:50%;top:38%;transform:translateX(-50%);max-width:88%;text-align:center;font-size:.8rem;background:var(--bar);border:1px solid var(--line);padding:10px 18px;opacity:0;transition:opacity 2.2s;pointer-events:none;z-index:6}
+#msg.on{opacity:1}
+#panel{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:24px}
+#panel.on{display:flex}
+#panel div{max-width:440px}
+#panel h2{font-weight:300;letter-spacing:.35em;font-size:1rem;text-transform:uppercase;margin:0 0 6px}
+#panel .tag{font-size:.7rem;color:var(--soft);margin:0 0 22px}
+#panel p.t{line-height:1.8;font-size:.9rem}
+#panel button{margin-top:26px;background:none;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:.75rem;letter-spacing:.2em;padding:10px 18px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Couloir en vue subjective"></canvas>
+<div id="title">Vestibulum Katharon</div>
+<div id="hint">Cliquez pour avancer · molette · flèches du clavier · cliquez sur une porte</div>
+<button id="go" aria-label="Avancer">↑</button>
+<button id="back">reculer</button>
+<div id="msg" role="status"></div>
+<div id="bar"><span id="here">Couloir 0417</span><span id="clock">--:--:--</span><span id="stay">Présence : 00:00</span><span>Résidents actifs : <b id="res">0</b></span></div>
+<div id="panel" role="dialog" aria-modal="true"><div><h2 id="pt"></h2><p class="tag" id="pg"></p><p class="t" id="px"></p><button id="pc">Retourner au couloir</button></div></div>
+<script>
+var places=[
+{t:"Thermes de Metaxy",g:"Niveau −1 · Température constante : 19 °C",x:"Les bassins sont pleins d’une eau parfaitement immobile. Les vestiaires sont alignés et tous fermés. Un casier porte votre numéro, mais vous ne l’avez jamais reçu. Le moindre bruit y a un écho trop long."},
+{t:"Clinique d’Aeterna Munda",g:"Aile de Résorption · Service de Continuité",x:"Les lits sont faits au cordeau. Il n’y a ni patient, ni personnel, ni dossier. Un chariot roule parfois, très loin. Vous n’êtes pas attendu, mais votre chambre est prête."},
+{t:"L’Intervallum",g:"Galerie marchande · Fermeture : jamais",x:"Les vitrines sont vides et nettoyées chaque nuit. Les escalators fonctionnent pour personne. Le plan du site indique « Vous êtes ici », mais le repère a encore bougé."},
+{t:"Cité Puritas",g:"Quartier résidentiel · Conformité : 100 %",x:"Les façades sont identiques, les pelouses tondues au millimètre. Aucun oiseau, aucune poubelle. Les boîtes aux lettres portent des noms effacés. Les stores sont à moitié baissés, partout, à la même hauteur."},
+{t:"Archive 0000",g:"Accès restreint · Vous êtes autorisé",x:"Cette salle est décrite avec précision dans nos registres : un couloir vide, une lumière uniforme, une porte au fond. Elle est actuellement occupée par vous."}];
+var notes=["Cette porte est identique à la précédente.","Porte verrouillée. Merci de votre compréhension.","Aucune anomalie détectée.","Votre demande est en cours de traitement.","Merci de votre conformité.","Il n’y a personne derrière cette porte. Il y en aura bientôt."];
+var cv=document.getElementById("c"),ctx=cv.getContext("2d"),W,H,f,cx,cy,dpr,col={};
+var cam=0,target=0,mx=0,STEP=4,HW=1.5,ZF=40,hits=[],t0=Date.now();
+function readCol(){var s=getComputedStyle(document.documentElement);["bg","wall","floor","soft","door","line","fg"].forEach(function(k){col[k]=s.getPropertyValue("--"+k).trim()})}
+function size(){dpr=window.devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);f=H*.8;cx=W/2;cy=H*.46}
+addEventListener("resize",size);size();readCol();
+var mq=matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",readCol);
+function hash(i){var x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function pad(v){return String(v).padStart(4,"0")}
+function two(v){return String(v).padStart(2,"0")}
+function P(X,Y,Z,bob){var s=f/Z;return[cx+X*s,cy-(Y+bob)*s]}
+function doorNum(i){var n=417+i;if(hash(i)<.1)n+=3;else if(hash(i)>.92)n-=1;return n}
+function draw(tm){
+var sway=Math.sin(tm/2400)*3,ox=mx*W*.04+sway,bob=Math.abs(target-cam)>.04?Math.sin(cam*6)*.018:0;
+ctx.clearRect(0,0,W,H);ctx.fillStyle=col.bg;ctx.fillRect(0,0,W,H);hits=[];
+var c0=cx;cx=c0+ox;
+var N=.25,a=P(-HW,1.1,N,bob),b=P(-HW,1.1,ZF,bob),c=P(-HW,-1.5,ZF,bob),d=P(-HW,-1.5,N,bob);
+var e=P(HW,1.1,ZF,bob),g=P(HW,-1.5,ZF,bob);
+function poly(p,fill){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(var i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function grad(x0,y0,x1,y1,c){var q=ctx.createLinearGradient(x0,y0,x1,y1);q.addColorStop(0,c);q.addColorStop(1,col.bg);return q}
+var an=P(HW,1.1,N,bob),dn=P(HW,-1.5,N,bob);
+poly([a,b,c,d],grad(0,0,cx,0,col.wall));
+poly([an,e,g,dn],grad(W,0,cx,0,col.wall));
+poly([d,c,g,dn],grad(0,H,0,cy,col.floor));
+poly([a,b,e,an],grad(0,0,0,cy,col.wall));
+ctx.fillStyle=col.bg;var fa=P(-HW,1.1,ZF,bob),fb=P(HW,-1.5,ZF,bob);ctx.globalAlpha=.9;ctx.fillRect(fa[0],fa[1],fb[0]-fa[0],fb[1]-fa[1]);ctx.globalAlpha=1;
+var zmin=cam+.3,zmax=cam+ZF-1,i,Z,al;
+ctx.strokeStyle=col.line;ctx.lineWidth=1;
+for(var z=Math.ceil(zmin);z<zmax;z++){Z=z-cam;al=Math.max(0,1-Z/32);ctx.globalAlpha=al*.7;
+var l=P(-HW,-1.5,Z,bob),r=P(HW,-1.5,Z,bob);ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(r[0],r[1]);ctx.stroke();
+var cl=P(-HW,1.1,Z,bob),cr=P(HW,1.1,Z,bob);ctx.beginPath();ctx.moveTo(cl[0],cl[1]);ctx.lineTo(cr[0],cr[1]);ctx.stroke()}
+var lo=Math.floor((zmin-2)/STEP),hi=Math.ceil(zmax/STEP);
+for(i=hi;i>=lo;i--){
+var lz=i*STEP+1,Zl=lz-cam;
+if(Zl>.3&&Zl<ZF){al=Math.max(0,1-Zl/34);var fl=hash(i+9)<.12&&Math.sin(tm/60+i)>0?.35:1;ctx.globalAlpha=al*fl;
+var p1=P(-.45,1.1,Zl,bob),p2=P(.45,1.1,Zl,bob),p3=P(.45,1.1,Zl+.9,bob),p4=P(-.45,1.1,Zl+.9,bob);poly([p1,p2,p3,p4],col.wall);ctx.strokeStyle=col.line;ctx.stroke()}
+for(var sd=-1;sd<=1;sd+=2){
+var di=i*2+(sd>0?1:0),z1=6+i*STEP+(sd>0?2:0),Z1=z1-cam,Z2=Z1+1.1;if(Z1<.3||Z1>ZF)continue;
+al=Math.max(0,1-Z1/32);ctx.globalAlpha=al;
+var q=[P(sd*HW,-1.5,Z1,bob),P(sd*HW,-1.5,Z2,bob),P(sd*HW,.6,Z2,bob),P(sd*HW,.6,Z1,bob)];
+var named=sd<0&&i%6===3&&i>0;
+poly(q,col.door);ctx.strokeStyle=named?col.fg:col.line;ctx.lineWidth=named?1.6:1;ctx.stroke();ctx.lineWidth=1;
+var pn=P(sd*HW,.85,(Z1+Z2)/2,bob),fs=.11*f/((Z1+Z2)/2);
+if(fs>5){ctx.fillStyle=named?col.fg:col.soft;ctx.font="300 "+fs+"px Helvetica,Arial,sans-serif";ctx.textAlign="center";ctx.fillText(pad(doorNum(di)),pn[0],pn[1]);
+if(named&&fs>8){ctx.font="300 "+fs*.7+"px Helvetica,Arial,sans-serif";var pl=places[Math.floor(i/6)%places.length];ctx.fillText(pl.t.toUpperCase(),pn[0],pn[1]+fs*1.2)}}
+if(Z1<9){var xs=q.map(function(p){return p[0]}),ys=q.map(function(p){return p[1]});hits.push({x0:Math.min.apply(0,xs),x1:Math.max.apply(0,xs),y0:Math.min.apply(0,ys),y1:Math.max.apply(0,ys),named:named,pl:named?places[Math.floor(i/6)%places.length]:null})}}}
+ctx.globalAlpha=1;cx=c0}
+var raf;function loop(tm){cam+=(target-cam)*.07;if(Math.abs(target-cam)<.002)cam=target;draw(tm);
+var k=Math.floor(cam/STEP);document.getElementById("here").textContent="Couloir "+pad(417+k+(hash(k)>.9?1:0));raf=requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+var msg=document.getElementById("msg"),mt;
+function say(s){msg.textContent=s;msg.classList.add("on");clearTimeout(mt);mt=setTimeout(function(){msg.classList.remove("on")},3800)}
+function fwd(n){target+=n||STEP;hide()}
+function bwd(){if(target<=0){say("Le couloir ne recule pas. Veuillez avancer.");return}target=Math.max(0,target-STEP);hide()}
+function hide(){document.getElementById("hint").style.opacity=0}
+function openP(p){document.getElementById("pt").textContent=p.t;document.getElementById("pg").textContent=p.g;document.getElementById("px").textContent=p.x;document.getElementById("panel").classList.add("on")}
+document.getElementById("pc").onclick=function(){document.getElementById("panel").classList.remove("on")};
+cv.addEventListener("click",function(ev){
+for(var j=0;j<hits.length;j++){var h=hits[j];if(ev.clientX>=h.x0&&ev.clientX<=h.x1&&ev.clientY>=h.y0&&ev.clientY<=h.y1){if(h.named)openP(h.pl);else say(notes[Math.floor(Math.random()*notes.length)]);return}}
+fwd()});
+cv.addEventListener("mousemove",function(ev){mx=(ev.clientX/W-.5)*2});
+document.getElementById("go").onclick=function(){fwd()};
+document.getElementById("back").onclick=bwd;
+addEventListener("wheel",function(ev){if(ev.deltaY>0)fwd(1.5);else if(target>0)target=Math.max(0,target-1.5)},{passive:true});
+addEventListener("keydown",function(ev){if(ev.key==="ArrowUp"||ev.key==="w"||ev.key==="ArrowRight")fwd();else if(ev.key==="ArrowDown"||ev.key==="s"||ev.key==="ArrowLeft")bwd();else if(ev.key==="Escape")document.getElementById("panel").classList.remove("on")});
+var said={},timed={25:"Vous êtes toujours ici.",60:"Le couloir continue.",100:"Veuillez ne pas vous arrêter.",170:"Nous vous remercions de votre patience.",260:"Personne n’a quitté cet endroit avant vous."};
+setInterval(function(){
+var dt=new Date(Date.now()+3*60000+17000);document.getElementById("clock").textContent=two(dt.getHours())+":"+two(dt.getMinutes())+":"+two(dt.getSeconds());
+var s=Math.floor((Date.now()-t0)/1000);document.getElementById("stay").textContent="Présence : "+two(Math.floor(s/60))+":"+two(s%60);
+if(timed[s]&&!said[s]){said[s]=1;say(timed[s])}
+if(s===60&&!said.r){said.r=1;document.getElementById("res").textContent="1"}
+},1000);
+setTimeout(hide,9000);
+</script>
+</body>
+</html>
